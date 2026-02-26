@@ -15,17 +15,17 @@ extern "C" {
 
 typedef enum _DRIVER_COMMAND {
     CMD_NONE = 0,
-    CMD_READ = 1,
-    CMD_WRITE = 2,
-    CMD_MODULE_BASE = 3,
-    CMD_ALLOC = 4,
-    CMD_FREE = 5,
-    CMD_PROTECT = 6,
-    CMD_READ64 = 7,
-    CMD_WRITE64 = 8,
-    CMD_PING = 99,
-    CMD_VERIFY_PTE = 100,
-    CMD_VERIFY_SPOOF = 101,
+    CMD_READ = 0x17,
+    CMD_WRITE = 0x2E,
+    CMD_MODULE_BASE = 0x3A,
+    CMD_ALLOC = 0x4F,
+    CMD_FREE = 0x5C,
+    CMD_PROTECT = 0x61,
+    CMD_READ64 = 0x78,
+    CMD_WRITE64 = 0x84,
+    CMD_PING = 0xD3,
+    CMD_VERIFY_PTE = 0xE5,
+    CMD_VERIFY_SPOOF = 0xF2,
 } DRIVER_COMMAND;
 
 /* ── Request Structure ───────────────────────────────────────────── */
@@ -37,7 +37,7 @@ typedef enum _DRIVER_COMMAND {
  * from legitimate dxgkrnl calls.
  */
 
-#define REQUEST_MAGIC 0x44524B4E  /* "DRKN" */
+#define REQUEST_MAGIC 0x7A3E9F1D
 
 typedef struct _REQUEST_DATA {
     unsigned int    magic;          /* must be REQUEST_MAGIC               */

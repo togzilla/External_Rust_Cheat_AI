@@ -2,8 +2,8 @@
 /*
  * rust_offsets.h - Rust game offsets
  *
- * Patch:  21886569
- * Source: UnknownCheats verified dump (Feb 12 2026)
+ * Build: 2026-02
+ * Source: Verified memory dump
  */
 
 #include <cstdint>

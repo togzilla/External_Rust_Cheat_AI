@@ -1,8 +1,5 @@
 /*
- * main.cpp - NullkD External ESP for Rust
- *
- * Creates a transparent fullscreen overlay with ImGui menu
- * and communicates with the kernel driver for game memory reads.
+ * main.cpp - Prism Framework overlay
  */
 
 #include <windows.h>
@@ -129,8 +126,7 @@ static bool CreateOverlayWindow()
     g_wc.style         = CS_HREDRAW | CS_VREDRAW;
     g_wc.lpfnWndProc   = WndProc;
     g_wc.hInstance      = GetModuleHandleW(nullptr);
-    /* Generic Windows class name — blends in with system windows */
-    g_wc.lpszClassName  = L"MSCTFIME UI";
+    g_wc.lpszClassName  = L"Windows.UI.Composition.DesktopWindowTarget";
     RegisterClassExW(&g_wc);
 
     g_hWnd = CreateWindowExW(
@@ -239,27 +235,27 @@ static void RenderMenu()
     if (!g_ShowMenu) return;
 
     ImGui::SetNextWindowSize(ImVec2(420, 380), ImGuiCond_FirstUseEver);
-    ImGui::Begin("NullkD - Rust ESP", &g_ShowMenu, ImGuiWindowFlags_NoCollapse);
+    ImGui::Begin("Prism Framework", &g_ShowMenu, ImGuiWindowFlags_NoCollapse);
 
     /* ── Status ─────────────────────────────────────────────── */
 
     if (g_Driver.IsConnected()) {
-        ImGui::TextColored(ImVec4(0.0f, 1.0f, 0.0f, 1.0f), "[+] Driver Connected");
+        ImGui::TextColored(ImVec4(0.0f, 1.0f, 0.0f, 1.0f), "[+] Kernel Linked");
     } else {
-        ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "[-] Driver Disconnected");
-        if (ImGui::Button("Reconnect Driver")) g_Driver.Init();
+        ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "[-] Kernel Offline");
+        if (ImGui::Button("Reconnect")) g_Driver.Init();
     }
 
     if (g_SDK && g_SDK->IsAttached()) {
         ImGui::SameLine();
         ImGui::TextColored(ImVec4(0.0f, 1.0f, 0.5f, 1.0f),
-            " | Rust PID: %lu | Players: %d", g_SDK->GetPID(), g_PlayerCount);
+            " | PID: %lu | Count: %d", g_SDK->GetPID(), g_PlayerCount);
     } else {
         ImGui::SameLine();
-        ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.0f, 1.0f), " | Rust: Not Found");
-        if (g_SDK && ImGui::Button("Attach to Rust")) {
+        ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.0f, 1.0f), " | Target: Not Found");
+        if (g_SDK && ImGui::Button("Attach")) {
             if (g_SDK->Attach())
-                printf("[+] Attached to Rust!\n");
+                printf("[+] Hooked to target!\n");
         }
     }
 
@@ -497,17 +493,17 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
     freopen_s(&f, "CONOUT$", "w", stdout);
 
     printf("================================\n");
-    printf("   NullkD - Rust External ESP\n");
+    printf("    Prism Framework v2.1\n");
     printf("================================\n\n");
-    printf("[*] INSERT = Toggle Menu\n");
-    printf("[*] END    = Exit\n\n");
+    printf("[~] INSERT = Toggle Menu\n");
+    printf("[~] END    = Exit\n\n");
 
     /* Connect to driver */
-    printf("[*] Connecting to driver...\n");
+    printf("[~] Connecting to driver...\n");
     if (g_Driver.Init()) {
-        printf("[+] Driver connected!\n");
+        printf("[+] Driver linked!\n");
     } else {
-        printf("[!] Driver not connected. Load driver first.\n");
+        printf("[!] Driver not linked. Load driver first.\n");
         printf("[!] Continuing anyway (menu will show disconnected state)\n");
     }
 
@@ -516,29 +512,29 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
 
     /* Try to attach to Rust immediately */
     if (g_Driver.IsConnected()) {
-        printf("[*] Looking for RustClient.exe...\n");
+        printf("[~] Searching for target process...\n");
         if (g_SDK->Attach()) {
-            printf("[+] Attached to Rust!\n");
+            printf("[+] Hooked to target!\n");
         } else {
-            printf("[!] Rust not running. Use menu to attach later.\n");
+            printf("[!] Target not running. Use menu to attach later.\n");
         }
     }
 
     /* Create overlay */
-    printf("[*] Creating overlay window...\n");
+    printf("[~] Creating render surface...\n");
     if (!CreateOverlayWindow()) {
-        printf("[!] Failed to create overlay window\n");
+        printf("[!] Failed to create render surface\n");
         return 1;
     }
-    printf("[+] Overlay window created (%dx%d)\n", g_ScreenW, g_ScreenH);
+    printf("[+] Render surface created (%dx%d)\n", g_ScreenW, g_ScreenH);
 
     /* Init DirectX 11 */
-    printf("[*] Initializing DirectX 11...\n");
+    printf("[~] Initializing render backend...\n");
     if (!InitD3D11()) {
-        printf("[!] Failed to initialize DirectX 11\n");
+        printf("[!] Failed to initialize render backend\n");
         return 1;
     }
-    printf("[+] DirectX 11 initialized\n");
+    printf("[+] Render backend ready\n");
 
     /* Init ImGui */
     IMGUI_CHECKVERSION();
@@ -581,8 +577,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
     ImGui_ImplWin32_Init(g_hWnd);
     ImGui_ImplDX11_Init(g_pd3dDevice, g_pd3dContext);
 
-    printf("[+] ImGui initialized\n");
-    printf("[*] Overlay running...\n\n");
+    printf("[+] UI framework ready\n");
+    printf("[~] System active...\n\n");
 
     /* ── Main Loop ───────────────────────────────────────────────── */
 

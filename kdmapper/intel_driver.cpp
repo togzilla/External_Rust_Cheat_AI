@@ -689,7 +689,7 @@ uint64_t intel_driver::AllocatePool(nt::POOL_TYPE pool_type, uint64_t size) {
 
 	uint64_t allocated_pool = 0;
 
-	if (!CallKernelFunction(&allocated_pool, kernel_ExAllocatePool, pool_type, size, 'BwtE')) //Changed pool tag since an extremely meme checking diff between allocation size and average for detection....
+	if (!CallKernelFunction(&allocated_pool, kernel_ExAllocatePool, pool_type, size, 'pZjQ')) //Changed pool tag since an extremely meme checking diff between allocation size and average for detection....
 		return 0;
 
 	return allocated_pool;

@@ -235,21 +235,21 @@ private:
             int32_t disp = *(int32_t*)(code + i + 3);
             uintptr_t refAddr = funcAddr + i + 7 + disp;
 
-            printf("[GC]   RIP-rel @ +%d -> global 0x%llX\n", i, (uint64_t)refAddr);
+            printf("[HT]   RIP-rel @ +%d -> global 0x%llX\n", i, (uint64_t)refAddr);
 
             uintptr_t val = Read<uintptr_t>(refAddr);
-            printf("[GC]     val = 0x%llX\n", (uint64_t)val);
+            printf("[HT]     val = 0x%llX\n", (uint64_t)val);
 
             /* Check if val points to bitmap (all FFs = allocation bitmask) */
             if (IsValidPtr(val)) {
                 uintptr_t t0 = Read<uintptr_t>(val);
                 uintptr_t t1 = Read<uintptr_t>(val + 8);
-                printf("[GC]     [0]=0x%llX  [1]=0x%llX\n", (uint64_t)t0, (uint64_t)t1);
+                printf("[HT]     [0]=0x%llX  [1]=0x%llX\n", (uint64_t)t0, (uint64_t)t1);
 
                 /* Check for bitmap pattern (high bits set = allocation mask) */
                 bool isBitmap = (t0 > 0x7FFFFFFFFFFF || t1 > 0x7FFFFFFFFFFF);
                 if (isBitmap) {
-                    printf("[GC]     Looks like bitmap, saving addr\n");
+                    printf("[HT]     Looks like bitmap, saving addr\n");
                     bitmapGlobalAddr = refAddr;
                     continue; /* keep searching */
                 }
@@ -259,10 +259,10 @@ private:
                 bool t1ok = (t1 == 0 || IsAlignedPtr(t1));
                 if (t0ok && t1ok && (t0 != 0 || t1 != 0)) {
                     gcHandleTable = val;
-                    printf("[GC] ==> Handle table: 0x%llX\n", (uint64_t)gcHandleTable);
+                    printf("[HT] ==> Handle table: 0x%llX\n", (uint64_t)gcHandleTable);
                     return true;
                 }
-                printf("[GC]     Rejected (not aligned object ptrs)\n");
+                printf("[HT]     Rejected (not aligned object ptrs)\n");
             }
 
             /* Struct dereference */
@@ -278,7 +278,7 @@ private:
                     bool ok1 = (e1 == 0 || IsAlignedPtr(e1));
                     if (ok0 && ok1 && (e0 != 0 || e1 != 0)) {
                         gcHandleTable = inner;
-                        printf("[GC] ==> Handle table (deref+%d): 0x%llX\n", off, (uint64_t)gcHandleTable);
+                        printf("[HT] ==> Handle table (deref+%d): 0x%llX\n", off, (uint64_t)gcHandleTable);
                         return true;
                     }
                 }
@@ -290,11 +290,11 @@ private:
     /* ── Method A: Load from DISK + follow JMP thunks ── */
 
     bool FindGCTableFromDisk() {
-        printf("[GC] Method A: Loading GameAssembly.dll from disk...\n");
+        printf("[HT] Method A: Loading GameAssembly.dll from disk...\n");
 
         HANDLE hProc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
         if (!hProc) {
-            printf("[GC]   OpenProcess failed (err=%lu)\n", GetLastError());
+            printf("[HT]   OpenProcess failed (err=%lu)\n", GetLastError());
             return false;
         }
         wchar_t exePath[MAX_PATH] = {};
@@ -307,12 +307,12 @@ private:
         if (!lastSlash) return false;
         wcscpy_s(lastSlash + 1, MAX_PATH - (int)(lastSlash + 1 - exePath), L"GameAssembly.dll");
 
-        wprintf(L"[GC]   Path: %s\n", exePath);
+        wprintf(L"[HT]   Path: %s\n", exePath);
 
         HMODULE hMod = LoadLibraryExW(exePath, NULL,
             LOAD_LIBRARY_AS_IMAGE_RESOURCE | LOAD_LIBRARY_AS_DATAFILE);
         if (!hMod) {
-            printf("[GC]   LoadLibraryExW failed (err=%lu)\n", GetLastError());
+            printf("[HT]   LoadLibraryExW failed (err=%lu)\n", GetLastError());
             return false;
         }
         uintptr_t fileBase = (uintptr_t)hMod & ~(uintptr_t)3;
@@ -330,14 +330,14 @@ private:
         WORD*  ordinals = (WORD*)(fileBase + expDir->AddressOfNameOrdinals);
         DWORD* funcs    = (DWORD*)(fileBase + expDir->AddressOfFunctions);
 
-        printf("[GC]   %lu named exports\n", expDir->NumberOfNames);
+        printf("[HT]   %lu named exports\n", expDir->NumberOfNames);
 
         uint32_t targetRVA = 0;
         for (DWORD i = 0; i < expDir->NumberOfNames; i++) {
             const char* name = (const char*)(fileBase + names[i]);
             if (strcmp(name, "il2cpp_gchandle_get_target") == 0) {
                 targetRVA = funcs[ordinals[i]];
-                printf("[GC]   Found! RVA=0x%X\n", targetRVA);
+                printf("[HT]   Found! RVA=0x%X\n", targetRVA);
                 break;
             }
         }
@@ -353,27 +353,27 @@ private:
         if (code[0] == 0xE9) {
             int32_t jmpDelta = *(int32_t*)(code + 1);
             uintptr_t realFunc = funcAddr + 5 + jmpDelta;
-            printf("[GC]   JMP thunk -> real function at 0x%llX\n", (uint64_t)realFunc);
+            printf("[HT]   JMP thunk -> real function at 0x%llX\n", (uint64_t)realFunc);
             funcAddr = realFunc;
             memset(code, 0, sizeof(code));
             ReadRaw(funcAddr, code, sizeof(code));
         }
 
-        printf("[GC]   Code @ 0x%llX: ", (uint64_t)funcAddr);
+        printf("[HT]   Code @ 0x%llX: ", (uint64_t)funcAddr);
         for (int k = 0; k < 48; k++) printf("%02X ", code[k]);
         printf("\n");
 
         if (TryExtractTableFromCode(funcAddr, code, 500))
             return true;
 
-        printf("[GC]   Function parsed but table not found yet\n");
+        printf("[HT]   Function parsed but table not found yet\n");
         return false;
     }
 
     /* ── Method B: Find through decrypt function CALL targets ── */
 
     bool FindGCTableFromDecryptFn() {
-        printf("[GC] Method B: Parsing decrypt functions...\n");
+        printf("[HT] Method B: Parsing decrypt functions...\n");
 
         const uintptr_t decryptRVAs[] = {
             Offsets::Decrypt::entity_list_fn,
@@ -387,7 +387,7 @@ private:
             if (!ReadRaw(fnAddr, code, sizeof(code))) continue;
             if (code[0] == 0x00 && code[1] == 0x00) continue;
 
-            printf("[GC]   Decrypt fn @ RVA 0x%llX\n", (uint64_t)rva);
+            printf("[HT]   Decrypt fn @ RVA 0x%llX\n", (uint64_t)rva);
 
             for (int i = 0; i < 500; i++) {
                 if (code[i] != 0xE8) continue;
@@ -396,7 +396,7 @@ private:
                 if (callTarget < gameAssembly || callTarget > gameAssembly + 0x20000000)
                     continue;
 
-                printf("[GC]   CALL @ +%d -> 0x%llX\n", i, (uint64_t)callTarget);
+                printf("[HT]   CALL @ +%d -> 0x%llX\n", i, (uint64_t)callTarget);
 
                 /* Read target function, follow JMP if needed */
                 uint8_t targetCode[512] = {};
@@ -405,7 +405,7 @@ private:
                 if (targetCode[0] == 0xE9) {
                     int32_t jd = *(int32_t*)(targetCode + 1);
                     uintptr_t real = callTarget + 5 + jd;
-                    printf("[GC]     -> follows JMP to 0x%llX\n", (uint64_t)real);
+                    printf("[HT]     -> follows JMP to 0x%llX\n", (uint64_t)real);
                     callTarget = real;
                     ReadRaw(callTarget, targetCode, sizeof(targetCode));
                 }
@@ -415,7 +415,7 @@ private:
             }
         }
 
-        printf("[GC]   Not found via decrypt functions\n");
+        printf("[HT]   Not found via decrypt functions\n");
         return false;
     }
 
@@ -424,7 +424,7 @@ private:
     bool FindGCTableNearBitmap() {
         if (!bitmapGlobalAddr) return false;
 
-        printf("[GC] Method C: Scanning globals near bitmap (0x%llX)...\n",
+        printf("[HT] Method C: Scanning globals near bitmap (0x%llX)...\n",
                (uint64_t)bitmapGlobalAddr);
 
         /* Scan ±0x200 bytes around the bitmap global for pointer-to-objects-array */
@@ -449,16 +449,16 @@ private:
                              (e2 != 0 && IsAlignedPtr(e2));
 
             if (ok0 && ok1 && ok2 && validCount >= 1) {
-                printf("[GC]   +0x%X: val=0x%llX  [0]=0x%llX [1]=0x%llX [2]=0x%llX\n",
+                printf("[HT]   +0x%X: val=0x%llX  [0]=0x%llX [1]=0x%llX [2]=0x%llX\n",
                        delta, (uint64_t)val, (uint64_t)e0, (uint64_t)e1, (uint64_t)e2);
 
                 gcHandleTable = val;
-                printf("[GC] ==> Handle table (near bitmap): 0x%llX\n", (uint64_t)gcHandleTable);
+                printf("[HT] ==> Handle table (near bitmap): 0x%llX\n", (uint64_t)gcHandleTable);
                 return true;
             }
         }
 
-        printf("[GC]   No objects array found near bitmap\n");
+        printf("[HT]   No objects array found near bitmap\n");
         return false;
     }
 
@@ -470,7 +470,7 @@ private:
         /* Even if we didn't find a flat table, bitmapGlobalAddr may have been
          * set — that's the base of the per-type handle array which is all we need */
         if (bitmapGlobalAddr) {
-            printf("[GC] Using bitmap base as type array: 0x%llX\n", (uint64_t)bitmapGlobalAddr);
+            printf("[HT] Using bitmap base as type array: 0x%llX\n", (uint64_t)bitmapGlobalAddr);
             return true;
         }
         return false;
@@ -517,10 +517,10 @@ private:
         bool verbose = (gcDbgCount++ < 10);
 
         if (verbose) {
-            printf("[GCR] handle=0x%X type=%u idx=%u record@0x%llX\n",
+            printf("[HR] handle=0x%X type=%u idx=%u record@0x%llX\n",
                    handle, type, index, (uint64_t)recordAddr);
             for (int i = 0; i < 5; i++)
-                printf("[GCR]   [%d] = 0x%llX\n", i, (uint64_t)record[i]);
+                printf("[HR]   [%d] = 0x%llX\n", i, (uint64_t)record[i]);
         }
 
         /* Try fields in order: [1] objects array first, then [4], [0], [2], [3]
@@ -535,14 +535,14 @@ private:
             uintptr_t target = Read<uintptr_t>(objArrayPtr + (uintptr_t)index * 8);
             if (IsValidPtr(target)) {
                 if (verbose) {
-                    printf("[GCR]   field[%d]=0x%llX -> [%u]=0x%llX VALID!\n",
+                    printf("[HR]   field[%d]=0x%llX -> [%u]=0x%llX VALID!\n",
                            field, (uint64_t)objArrayPtr, index, (uint64_t)target);
                 }
                 return target;
             }
         }
 
-        if (verbose) printf("[GCR]   No valid resolution found\n");
+        if (verbose) printf("[HR]   No valid resolution found\n");
         return 0;
     }
 
@@ -557,19 +557,19 @@ private:
         uint8_t code[512] = {};
         if (!ReadRaw(fnAddr, code, sizeof(code))) return;
 
-        printf("\n[DECRYPT] === %s @ RVA 0x%llX (VA 0x%llX) ===\n",
+        printf("\n[XF] === %s @ RVA 0x%llX (VA 0x%llX) ===\n",
                name, (uint64_t)rva, (uint64_t)fnAddr);
 
         /* Print full hex dump (first 256 bytes) */
         for (int row = 0; row < 256; row += 16) {
-            printf("[DECRYPT] +%03X: ", row);
+            printf("[XF] +%03X: ", row);
             for (int col = 0; col < 16; col++)
                 printf("%02X ", code[row + col]);
             printf("\n");
         }
 
         /* Scan for arithmetic instructions with 32-bit immediates */
-        printf("[DECRYPT] Detected operations:\n");
+        printf("[XF] Detected operations:\n");
 
         for (int i = 0; i < 250; i++) {
             /* Check for REX prefix (41 = R8-R15) */
@@ -579,17 +579,17 @@ private:
             /* XOR eax, imm32 (opcode 35) */
             if (!hasREX && code[base] == 0x35 && base + 5 <= 256) {
                 uint32_t imm = *(uint32_t*)(code + base + 1);
-                printf("[DECRYPT]   +%03X: XOR eax, 0x%08X\n", i, imm);
+                printf("[XF]   +%03X: XOR eax, 0x%08X\n", i, imm);
             }
             /* SUB eax, imm32 (opcode 2D) */
             if (!hasREX && code[base] == 0x2D && base + 5 <= 256) {
                 uint32_t imm = *(uint32_t*)(code + base + 1);
-                printf("[DECRYPT]   +%03X: SUB eax, 0x%08X\n", i, imm);
+                printf("[XF]   +%03X: SUB eax, 0x%08X\n", i, imm);
             }
             /* ADD eax, imm32 (opcode 05) */
             if (!hasREX && code[base] == 0x05 && base + 5 <= 256) {
                 uint32_t imm = *(uint32_t*)(code + base + 1);
-                printf("[DECRYPT]   +%03X: ADD eax, 0x%08X\n", i, imm);
+                printf("[XF]   +%03X: ADD eax, 0x%08X\n", i, imm);
             }
 
             /* Group 1: 81 /r rm32, imm32 */
@@ -604,7 +604,7 @@ private:
                 if (mod == 3) {
                     uint32_t imm = *(uint32_t*)(code + base + 2);
                     const char* rn = hasREX ? rregs[rm] : regs[rm];
-                    printf("[DECRYPT]   +%03X: %s %s, 0x%08X\n", i, ops[reg], rn, imm);
+                    printf("[XF]   +%03X: %s %s, 0x%08X\n", i, ops[reg], rn, imm);
                 }
             }
 
@@ -620,15 +620,15 @@ private:
                 if (mod == 3) {
                     uint8_t imm = code[base + 2];
                     const char* rn = hasREX ? rregs[rm] : regs[rm];
-                    printf("[DECRYPT]   +%03X: %s %s, %d\n", i, sops[reg], rn, imm);
+                    printf("[XF]   +%03X: %s %s, %d\n", i, sops[reg], rn, imm);
                 }
             }
         }
-        printf("[DECRYPT] === END ===\n\n");
+        printf("[XF] === END ===\n\n");
     }
 
     void AnalyzeDecryptFunctions() {
-        printf("\n[*] Analyzing decrypt functions for constants...\n");
+        printf("\n[~] Analyzing transform functions...\n");
         DumpDecryptFunction("entity_list_fn", Offsets::Decrypt::entity_list_fn);
         DumpDecryptFunction("client_entities_fn", Offsets::Decrypt::client_entities_fn);
     }
@@ -647,7 +647,7 @@ public:
         entityCount  = 0;
         dbgFrame     = 0;
 
-        printf("[*] Searching for RustClient.exe...\n");
+        printf("[~] Searching for target process...\n");
 
         HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
         if (snap == INVALID_HANDLE_VALUE) return false;
@@ -664,27 +664,27 @@ public:
         }
         CloseHandle(snap);
         if (!pid) {
-            printf("[!] RustClient.exe not found\n");
+            printf("[!] Target process not found\n");
             return false;
         }
-        printf("[+] RustClient.exe PID: %lu\n", pid);
+        printf("[+] Target PID: %lu\n", pid);
 
-        printf("[*] Getting GameAssembly.dll base...\n");
+        printf("[~] Getting module base...\n");
         gameAssembly = drv->GetModuleBase(pid, L"GameAssembly.dll");
         if (!gameAssembly) {
-            printf("[!] GameAssembly.dll not found\n");
+            printf("[!] Module not found\n");
             return false;
         }
-        printf("[+] GameAssembly.dll base: 0x%llX\n", (uint64_t)gameAssembly);
+        printf("[+] Module base: 0x%llX\n", (uint64_t)gameAssembly);
 
         attached = true;
-        printf("[+] Attached successfully!\n");
+        printf("[+] Linked successfully!\n");
 
-        printf("[*] Looking for GC handle table...\n");
+        printf("[~] Resolving handle table...\n");
         if (FindGCHandleTable()) {
-            printf("[+] GC handle table found at 0x%llX\n", (uint64_t)gcHandleTable);
+            printf("[+] Handle table at 0x%llX\n", (uint64_t)gcHandleTable);
         } else {
-            printf("[!] GC handle table not found\n");
+            printf("[!] Handle table not resolved\n");
         }
 
         /* Dump decrypt function code to extract correct constants */
@@ -720,10 +720,10 @@ public:
                        &vm, sizeof(ViewMatrix));
 
         if (dbgVerbose()) {
-            printf("[CAM] Chain: TypeInfo=0x%llX -> static=0x%llX -> inst=0x%llX -> buf=0x%llX\n",
+            printf("[VW] Chain: TypeInfo=0x%llX -> static=0x%llX -> inst=0x%llX -> buf=0x%llX\n",
                    (uint64_t)typeInfo, (uint64_t)staticFields,
                    (uint64_t)instance, (uint64_t)buf);
-            printf("[CAM] ViewMatrix[0]: %.3f %.3f %.3f %.3f\n",
+            printf("[VW] ViewMatrix[0]: %.3f %.3f %.3f %.3f\n",
                    vm.m[0][0], vm.m[0][1], vm.m[0][2], vm.m[0][3]);
         }
         return ok;
@@ -764,7 +764,7 @@ public:
 
         static int dcrDbg = 0;
         if (dcrDbg++ < 20) {
-            printf("[DCR] wrapper=0x%llX enc=0x%llX dec=0x%llX handle=0x%X -> 0x%llX %s\n",
+            printf("[RV] wrapper=0x%llX enc=0x%llX dec=0x%llX handle=0x%X -> 0x%llX %s\n",
                    (uint64_t)wrapperAddr, (uint64_t)encrypted, (uint64_t)decrypted,
                    handle, (uint64_t)resolved,
                    IsValidPtr(resolved) ? "VALID" : "INVALID");
@@ -802,7 +802,7 @@ public:
         uintptr_t wrapper1 = Read<uintptr_t>(
             staticFields + Offsets::EntityChain::client_entities);
         if (!IsValidPtr(wrapper1)) {
-            if (dbgVerbose()) printf("[ENT] wrapper1 @ static+0x08 = 0x%llX INVALID\n",
+            if (dbgVerbose()) printf("[OB] wrapper1 @ static+0x08 = 0x%llX INVALID\n",
                                      (uint64_t)wrapper1);
             return false;
         }
@@ -811,14 +811,14 @@ public:
         uintptr_t clientEntities = DecryptAndResolve(
             wrapper1, RustDecrypt::DecryptClientEntities);
         if (!IsValidPtr(clientEntities)) {
-            if (dbgVerbose()) printf("[ENT] client_entities decrypt failed\n");
+            if (dbgVerbose()) printf("[OB] client_entities decrypt failed\n");
             return false;
         }
 
         /* ── Step 3: Read wrapper2 from CE+0x10, decrypt entity_list ── */
         uintptr_t wrapper2 = Read<uintptr_t>(clientEntities + 0x10);
         if (!IsValidPtr(wrapper2)) {
-            if (dbgVerbose()) printf("[ENT] wrapper2 @ ce+0x10 = 0x%llX INVALID\n",
+            if (dbgVerbose()) printf("[OB] wrapper2 @ ce+0x10 = 0x%llX INVALID\n",
                                      (uint64_t)wrapper2);
             return false;
         }
@@ -826,7 +826,7 @@ public:
         uintptr_t entityList = DecryptAndResolve(
             wrapper2, RustDecrypt::DecryptEntityList);
         if (!IsValidPtr(entityList)) {
-            if (dbgVerbose()) printf("[ENT] entity_list decrypt failed\n");
+            if (dbgVerbose()) printf("[OB] entity_list decrypt failed\n");
             return false;
         }
 
@@ -834,7 +834,7 @@ public:
         uintptr_t objDict = Read<uintptr_t>(
             entityList + Offsets::EntityChain::object_dictionary);
         if (!IsValidPtr(objDict)) {
-            if (dbgVerbose()) printf("[ENT] objDict @ el+0x20 = 0x%llX INVALID\n",
+            if (dbgVerbose()) printf("[OB] objDict @ el+0x20 = 0x%llX INVALID\n",
                                      (uint64_t)objDict);
             return false;
         }
@@ -843,14 +843,14 @@ public:
         uintptr_t content = Read<uintptr_t>(
             objDict + Offsets::EntityChain::content);
         if (!IsValidPtr(content)) {
-            if (dbgVerbose()) printf("[ENT] content @ objDict+0x10 = 0x%llX INVALID\n",
+            if (dbgVerbose()) printf("[OB] content @ objDict+0x10 = 0x%llX INVALID\n",
                                      (uint64_t)content);
             return false;
         }
 
         int count = Read<int>(objDict + Offsets::EntityChain::size);
         if (count <= 0 || count > 50000) {
-            if (dbgVerbose()) printf("[ENT] size=%d out of range\n", count);
+            if (dbgVerbose()) printf("[OB] size=%d out of range\n", count);
             return false;
         }
 
@@ -858,21 +858,21 @@ public:
         entityCount  = count;
 
         if (dbgVerbose()) {
-            printf("[ENT] SUCCESS! Full chain: static+0x08 -> decrypt_ce -> ce+0x10 -> decrypt_el -> el+0x20 -> objDict\n");
-            printf("[ENT]   wrapper1=0x%llX CE=0x%llX\n",
+            printf("[OB] SUCCESS! Full chain: static+0x08 -> decrypt_ce -> ce+0x10 -> decrypt_el -> el+0x20 -> objDict\n");
+            printf("[OB]   wrapper1=0x%llX CE=0x%llX\n",
                    (uint64_t)wrapper1, (uint64_t)clientEntities);
-            printf("[ENT]   wrapper2=0x%llX EL=0x%llX\n",
+            printf("[OB]   wrapper2=0x%llX EL=0x%llX\n",
                    (uint64_t)wrapper2, (uint64_t)entityList);
-            printf("[ENT]   objDict=0x%llX content=0x%llX count=%d\n",
+            printf("[OB]   objDict=0x%llX content=0x%llX count=%d\n",
                    (uint64_t)objDict, (uint64_t)content, count);
 
             /* Dump first 5 entities with class names */
             for (int i = 0; i < count && i < 5; i++) {
                 uintptr_t ent = Read<uintptr_t>(
                     content + Offsets::Il2CppArray::first + i * 8);
-                if (!ent) { printf("[ENT]   [%d] NULL\n", i); continue; }
+                if (!ent) { printf("[OB]   [%d] NULL\n", i); continue; }
                 std::string cn = ReadClassName(ent);
-                printf("[ENT]   [%d] 0x%llX %s class='%s'\n",
+                printf("[OB]   [%d] 0x%llX %s class='%s'\n",
                        i, (uint64_t)ent, IsValidPtr(ent) ? "PTR" : "", cn.c_str());
             }
         }
@@ -973,7 +973,7 @@ public:
             char nameBuf[128] = {};
             WideCharToMultiByte(CP_UTF8, 0, out.name.c_str(), -1,
                                 nameBuf, sizeof(nameBuf), nullptr, nullptr);
-            printf("[PLR] 0x%llX | pos(%.1f, %.1f, %.1f) | name='%s' | flags=0x%X\n",
+            printf("[ND] 0x%llX | pos(%.1f, %.1f, %.1f) | name='%s' | flags=0x%X\n",
                    (uint64_t)entity, out.position.x, out.position.y, out.position.z,
                    nameBuf, out.flags);
             dbgPlayerPrintCount++;

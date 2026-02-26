@@ -47,7 +47,7 @@ public:
         req.magic = REQUEST_MAGIC;
         if (!SendRequest(&req)) return false;
 
-        connected = (req.result == 0x50544548 || req.result == 0x4B524E4C);
+        connected = (req.result == 0x6B8C4E2A || req.result == 0x3D7F91B5);
         return connected;
     }
 

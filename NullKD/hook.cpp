@@ -1,14 +1,5 @@
 /*
- * hook.cpp - dxgkrnl.sys hook installation and command dispatcher
- *
- * Uses PTE-based hooking for EAC integrity bypass:
- *   - Allocates a copy of the dxgkrnl page containing the target function
- *   - Applies the trampoline to the COPY
- *   - Swaps the PTE to point to the copy
- *   - Original physical page stays clean for integrity checks
- *
- * Usermode sends commands by calling the hooked function with a
- * REQUEST_DATA struct as the first parameter.
+ * hook.cpp - Hook dispatcher
  */
 
 #include "hook.h"
@@ -155,7 +146,7 @@ NTSTATUS Hook::Handler(PVOID callParam)
         break;
 
     case CMD_PING:
-        req->result = g_PteHook.active ? 0x50544548 : 0x4B524E4C;
+        req->result = g_PteHook.active ? 0x6B8C4E2A : 0x3D7F91B5;
         break;
 
     case CMD_VERIFY_PTE:

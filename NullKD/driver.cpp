@@ -1,13 +1,5 @@
 /*
- * driver.cpp - Driver entry point
- *
- * Loaded by kdmapper. On entry:
- *   1. Clean all traces (PiDDB, MmUnloadedDrivers)
- *   2. Install dxgkrnl.sys hook for communication
- *   3. Hide driver object completely
- *
- * After this, the driver is invisible to all standard
- * enumeration tools and BattlEye scanning.
+ * driver.cpp - Entry point
  */
 
 #include "driver.h"

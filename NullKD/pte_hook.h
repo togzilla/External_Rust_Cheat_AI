@@ -61,17 +61,17 @@ static BOOLEAN FindMiGetPteAddress()
     if (!bytes) return FALSE;
 
     PRTL_PROCESS_MODULES modules = (PRTL_PROCESS_MODULES)
-        ExAllocatePoolWithTag(NonPagedPool, bytes, 'etPK');
+        ExAllocatePoolWithTag(NonPagedPool, bytes, 'jVcY');
     if (!modules) return FALSE;
 
     if (!NT_SUCCESS(ZwQuerySystemInformation(
             SystemModuleInformation, modules, bytes, &bytes))) {
-        ExFreePoolWithTag(modules, 'etPK');
+        ExFreePoolWithTag(modules, 'jVcY');
         return FALSE;
     }
 
     PVOID ntBase = modules->Modules[0].ImageBase;
-    ExFreePoolWithTag(modules, 'etPK');
+    ExFreePoolWithTag(modules, 'jVcY');
     if (!ntBase) return FALSE;
 
     PIMAGE_NT_HEADERS ntHeaders = RtlImageNtHeader(ntBase);
