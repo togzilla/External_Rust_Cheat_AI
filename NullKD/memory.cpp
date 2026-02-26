@@ -18,13 +18,13 @@ PVOID GetSystemModuleBase(const char* moduleName)
     if (!bytes) return NULL;
 
     PRTL_PROCESS_MODULES modules = (PRTL_PROCESS_MODULES)ExAllocatePoolWithTag(
-        NonPagedPool, bytes, 'mEmK');
+        NonPagedPool, bytes, 'pR2k');
     if (!modules) return NULL;
 
     NTSTATUS status = ZwQuerySystemInformation(SystemModuleInformation,
         modules, bytes, &bytes);
     if (!NT_SUCCESS(status)) {
-        ExFreePoolWithTag(modules, 'mEmK');
+        ExFreePoolWithTag(modules, 'pR2k');
         return NULL;
     }
 
@@ -38,7 +38,7 @@ PVOID GetSystemModuleBase(const char* moduleName)
         }
     }
 
-    ExFreePoolWithTag(modules, 'mEmK');
+    ExFreePoolWithTag(modules, 'pR2k');
     return base;
 }
 

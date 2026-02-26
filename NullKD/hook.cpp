@@ -155,7 +155,7 @@ NTSTATUS Hook::Handler(PVOID callParam)
         break;
 
     case CMD_PING:
-        req->result = g_PteHook.active ? 0x50544548 : 0x4B524E4C;
+        req->result = g_PteHook.active ? 0x9B2E4D7A : 0x3C8A1F56;
         break;
 
     case CMD_VERIFY_PTE:

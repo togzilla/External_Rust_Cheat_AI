@@ -32,12 +32,12 @@ static BOOLEAN FindSpoofGadget()
     if (!bytes) return FALSE;
 
     PRTL_PROCESS_MODULES modules = (PRTL_PROCESS_MODULES)
-        ExAllocatePoolWithTag(NonPagedPool, bytes, 'fpSK');
+        ExAllocatePoolWithTag(NonPagedPool, bytes, 'yU6v');
     if (!modules) return FALSE;
 
     if (!NT_SUCCESS(ZwQuerySystemInformation(
             SystemModuleInformation, modules, bytes, &bytes))) {
-        ExFreePoolWithTag(modules, 'fpSK');
+        ExFreePoolWithTag(modules, 'yU6v');
         return FALSE;
     }
 
@@ -143,7 +143,7 @@ static BOOLEAN InitSpoofStub()
         return FALSE;
 
     /* Allocate executable memory for the stub */
-    g_SpoofStub = ExAllocatePoolWithTag(NonPagedPoolExecute, sizeof(g_SpoofCode), 'pfSK');
+    g_SpoofStub = ExAllocatePoolWithTag(NonPagedPoolExecute, sizeof(g_SpoofCode), 'zV8x');
     if (!g_SpoofStub)
         return FALSE;
 
@@ -199,7 +199,7 @@ static BOOLEAN InitSpoofCall()
 static VOID CleanupSpoofCall()
 {
     if (g_SpoofStub) {
-        ExFreePoolWithTag(g_SpoofStub, 'pfSK');
+        ExFreePoolWithTag(g_SpoofStub, 'zV8x');
         g_SpoofStub = NULL;
     }
 }

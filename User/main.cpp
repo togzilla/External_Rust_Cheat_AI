@@ -129,8 +129,8 @@ static bool CreateOverlayWindow()
     g_wc.style         = CS_HREDRAW | CS_VREDRAW;
     g_wc.lpfnWndProc   = WndProc;
     g_wc.hInstance      = GetModuleHandleW(nullptr);
-    /* Generic Windows class name — blends in with system windows */
-    g_wc.lpszClassName  = L"MSCTFIME UI";
+    /* Generic Windows class name */
+    g_wc.lpszClassName  = L"UxFrame_a7f2";
     RegisterClassExW(&g_wc);
 
     g_hWnd = CreateWindowExW(
@@ -239,27 +239,27 @@ static void RenderMenu()
     if (!g_ShowMenu) return;
 
     ImGui::SetNextWindowSize(ImVec2(420, 380), ImGuiCond_FirstUseEver);
-    ImGui::Begin("NullkD - Rust ESP", &g_ShowMenu, ImGuiWindowFlags_NoCollapse);
+    ImGui::Begin("Overlay", &g_ShowMenu, ImGuiWindowFlags_NoCollapse);
 
     /* ── Status ─────────────────────────────────────────────── */
 
     if (g_Driver.IsConnected()) {
-        ImGui::TextColored(ImVec4(0.0f, 1.0f, 0.0f, 1.0f), "[+] Driver Connected");
+        ImGui::TextColored(ImVec4(0.0f, 1.0f, 0.0f, 1.0f), "[+] Connected");
     } else {
-        ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "[-] Driver Disconnected");
-        if (ImGui::Button("Reconnect Driver")) g_Driver.Init();
+        ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "[-] Disconnected");
+        if (ImGui::Button("Reconnect")) g_Driver.Init();
     }
 
     if (g_SDK && g_SDK->IsAttached()) {
         ImGui::SameLine();
         ImGui::TextColored(ImVec4(0.0f, 1.0f, 0.5f, 1.0f),
-            " | Rust PID: %lu | Players: %d", g_SDK->GetPID(), g_PlayerCount);
+            " | PID: %lu | Players: %d", g_SDK->GetPID(), g_PlayerCount);
     } else {
         ImGui::SameLine();
-        ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.0f, 1.0f), " | Rust: Not Found");
-        if (g_SDK && ImGui::Button("Attach to Rust")) {
+        ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.0f, 1.0f), " | Not Found");
+        if (g_SDK && ImGui::Button("Attach")) {
             if (g_SDK->Attach())
-                printf("[+] Attached to Rust!\n");
+                printf("[+] Attached\n");
         }
     }
 
@@ -497,30 +497,27 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
     freopen_s(&f, "CONOUT$", "w", stdout);
 
     printf("================================\n");
-    printf("   NullkD - Rust External ESP\n");
+    printf("   Overlay\n");
     printf("================================\n\n");
     printf("[*] INSERT = Toggle Menu\n");
     printf("[*] END    = Exit\n\n");
 
-    /* Connect to driver */
-    printf("[*] Connecting to driver...\n");
+    printf("[*] Connecting...\n");
     if (g_Driver.Init()) {
-        printf("[+] Driver connected!\n");
+        printf("[+] Connected\n");
     } else {
-        printf("[!] Driver not connected. Load driver first.\n");
-        printf("[!] Continuing anyway (menu will show disconnected state)\n");
+        printf("[!] Not connected. Load driver first.\n");
+        printf("[!] Continuing anyway\n");
     }
 
-    /* Create SDK instance */
     g_SDK = new RustSDK(&g_Driver);
 
-    /* Try to attach to Rust immediately */
     if (g_Driver.IsConnected()) {
-        printf("[*] Looking for RustClient.exe...\n");
+        printf("[*] Looking for process...\n");
         if (g_SDK->Attach()) {
-            printf("[+] Attached to Rust!\n");
+            printf("[+] Attached\n");
         } else {
-            printf("[!] Rust not running. Use menu to attach later.\n");
+            printf("[!] Process not running. Use menu to attach later.\n");
         }
     }
 

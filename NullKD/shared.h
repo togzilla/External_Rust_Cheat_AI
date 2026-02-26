@@ -37,7 +37,7 @@ typedef enum _DRIVER_COMMAND {
  * from legitimate dxgkrnl calls.
  */
 
-#define REQUEST_MAGIC 0x44524B4E  /* "DRKN" */
+#define REQUEST_MAGIC 0x7A3F8C21  /* unique protocol id */
 
 typedef struct _REQUEST_DATA {
     unsigned int    magic;          /* must be REQUEST_MAGIC               */

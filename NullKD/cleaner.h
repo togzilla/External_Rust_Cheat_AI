@@ -69,7 +69,7 @@ static PVOID GetKernelBase(PULONG pSize)
     if (bytes == 0) return NULL;
 
     PRTL_PROCESS_MODULES pMods = (PRTL_PROCESS_MODULES)ExAllocatePoolWithTag(
-        NonPagedPool, bytes, 'cLnK');
+        NonPagedPool, bytes, 'xQ9m');
     if (!pMods) return NULL;
     RtlZeroMemory(pMods, bytes);
 
@@ -86,7 +86,7 @@ static PVOID GetKernelBase(PULONG pSize)
             }
         }
     }
-    ExFreePoolWithTag(pMods, 'cLnK');
+    ExFreePoolWithTag(pMods, 'xQ9m');
     return g_KernelBase;
 }
 

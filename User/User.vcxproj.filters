@@ -52,7 +52,7 @@
     <ClInclude Include="rust_sdk.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\shared.h">
+    <ClInclude Include="..\NullKD\shared.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="imgui\imgui.h">

@@ -9,7 +9,7 @@
 #include <windows.h>
 #include <winternl.h>
 #include <cstdio>
-#include "../shared.h"
+#include "shared.h"
 
 /* ── NtQueryCompositionSurfaceStatistics ─────────────────────────── */
 
@@ -47,7 +47,7 @@ public:
         req.magic = REQUEST_MAGIC;
         if (!SendRequest(&req)) return false;
 
-        connected = (req.result == 0x50544548 || req.result == 0x4B524E4C);
+        connected = (req.result == 0x9B2E4D7A || req.result == 0x3C8A1F56);
         return connected;
     }
 

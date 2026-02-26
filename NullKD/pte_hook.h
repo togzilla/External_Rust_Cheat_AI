@@ -61,12 +61,12 @@ static BOOLEAN FindMiGetPteAddress()
     if (!bytes) return FALSE;
 
     PRTL_PROCESS_MODULES modules = (PRTL_PROCESS_MODULES)
-        ExAllocatePoolWithTag(NonPagedPool, bytes, 'etPK');
+        ExAllocatePoolWithTag(NonPagedPool, bytes, 'wT4n');
     if (!modules) return FALSE;
 
     if (!NT_SUCCESS(ZwQuerySystemInformation(
             SystemModuleInformation, modules, bytes, &bytes))) {
-        ExFreePoolWithTag(modules, 'etPK');
+        ExFreePoolWithTag(modules, 'wT4n');
         return FALSE;
     }
 

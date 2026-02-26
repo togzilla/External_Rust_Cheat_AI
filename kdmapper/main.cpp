@@ -99,7 +99,7 @@ void PauseIfParentIsExplorer() {
 
 void help() {
 	kdmLog(L"\r\n\r\n[!] Incorrect Usage!" << std::endl);
-	kdmLog(L"[+] Usage: kdmapper.exe [--free][--indPages][--PassAllocationPtr][--copy-header]");
+	kdmLog(L"[+] Usage: loader [--free][--indPages][--PassAllocationPtr][--copy-header]");
 
 #ifdef PDB_OFFSETS
 	kdmLog(L"[--dontUpdateOffsets [--offsetsPath \"FilePath\"]]"); 

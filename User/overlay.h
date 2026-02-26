@@ -35,7 +35,7 @@ public:
         wc.style         = CS_HREDRAW | CS_VREDRAW;
         wc.lpfnWndProc   = WndProc;
         wc.hInstance     = GetModuleHandleW(nullptr);
-        wc.lpszClassName = L"NullkDOverlay";
+        wc.lpszClassName = L"OverlayWnd";
         RegisterClassExW(&wc);
 
         hWnd = CreateWindowExW(

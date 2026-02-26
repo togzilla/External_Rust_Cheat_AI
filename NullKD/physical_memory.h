@@ -228,11 +228,11 @@ static BOOL PhysicalReadProcessMemory(
     PUCHAR kernelBuf = NULL;
 
     if (usePool) {
-        kernelBuf = (PUCHAR)ExAllocatePoolWithTag(NonPagedPool, size, 'rPhM');
+        kernelBuf = (PUCHAR)ExAllocatePoolWithTag(NonPagedPool, size, 'aW1b');
         if (!kernelBuf) return FALSE;
     } else {
         /* Use stack allocation for small reads (faster, no pool overhead) */
-        kernelBuf = (PUCHAR)ExAllocatePoolWithTag(NonPagedPool, size, 'rPhM');
+        kernelBuf = (PUCHAR)ExAllocatePoolWithTag(NonPagedPool, size, 'aW1b');
         if (!kernelBuf) return FALSE;
     }
 
@@ -270,7 +270,7 @@ static BOOL PhysicalReadProcessMemory(
         }
     }
 
-    ExFreePoolWithTag(kernelBuf, 'rPhM');
+    ExFreePoolWithTag(kernelBuf, 'aW1b');
     return success;
 }
 
@@ -295,13 +295,13 @@ static BOOL PhysicalWriteProcessMemory(
      */
 
     /* Copy from usermode to kernel buffer first */
-    PUCHAR kernelBuf = (PUCHAR)ExAllocatePoolWithTag(NonPagedPool, size, 'wPhM');
+    PUCHAR kernelBuf = (PUCHAR)ExAllocatePoolWithTag(NonPagedPool, size, 'bX3c');
     if (!kernelBuf) return FALSE;
 
     __try {
         RtlCopyMemory(kernelBuf, userBuffer, size);
     } __except (EXCEPTION_EXECUTE_HANDLER) {
-        ExFreePoolWithTag(kernelBuf, 'wPhM');
+        ExFreePoolWithTag(kernelBuf, 'bX3c');
         return FALSE;
     }
 
@@ -312,7 +312,7 @@ static BOOL PhysicalWriteProcessMemory(
     else
         lookupSt = PsLookupProcessByProcessId(pid, &process);
     if (!NT_SUCCESS(lookupSt)) {
-        ExFreePoolWithTag(kernelBuf, 'wPhM');
+        ExFreePoolWithTag(kernelBuf, 'bX3c');
         return FALSE;
     }
 
@@ -337,7 +337,7 @@ static BOOL PhysicalWriteProcessMemory(
         KeUnstackDetachProcess(&apc);
         ObfDereferenceObject(process);
     }
-    ExFreePoolWithTag(kernelBuf, 'wPhM');
+    ExFreePoolWithTag(kernelBuf, 'bX3c');
 
     return success;
 }
